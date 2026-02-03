@@ -1,104 +1,189 @@
-# Implementation Plan: [FEATURE]
+# Implementation Plan: Natural Language SQL Query Chatbot
 
-**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
-**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
-
-**Note**: This template is filled in by the `/speckit.plan` command. See `.specify/templates/commands/plan.md` for the execution workflow.
+**Branch**: `feature-sqlagent` | **Date**: 2026-02-03 | **Spec**: [spec.md](./spec.md)  
+**Input**: Feature specification from `/specs/spec.md`
 
 ## Summary
 
-[Extract from feature spec: primary requirement + technical approach from research]
+Build a natural language SQL query chatbot that allows users to ask questions about flight data in plain English and receive text responses with automatic visualizations. The system uses a Streamlit frontend for the chat interface and a FastAPI backend with LangChain SQL agent for query processing. The SQL agent connects to an SQLite database (flight.db) containing flight information and generates appropriate visualizations based on query results.
+
+**Technical Approach**: 
+- Streamlit provides the chat UI with message display and visualization rendering
+- FastAPI backend exposes REST endpoints for query processing
+- LangChain SQL agent converts natural language to SQL using LLM
+- Automatic visualization type detection based on result data structure
+- No authentication required for MVP
 
 ## Technical Context
 
-<!--
-  ACTION REQUIRED: Replace the content in this section with the technical details
-  for the project. The structure here is presented in advisory capacity to guide
-  the iteration process.
--->
+**Language/Version**: Python 3.10+  
+**Primary Dependencies**: 
+- Backend: FastAPI, LangChain, SQLAlchemy, OpenAI/Anthropic SDK, Pydantic
+- Frontend: Streamlit, Plotly/Matplotlib, Requests
+- Database: SQLite3
 
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]  
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]  
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]  
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]  
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
-**Project Type**: [single/web/mobile - determines source structure]  
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]  
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]  
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+**Storage**: SQLite database at `/data/flight.db` with hflights table  
+**Testing**: pytest, pytest-asyncio, pytest-cov for backend; Streamlit testing framework for frontend  
+**Target Platform**: Local development environment, deployable to cloud (Docker)  
+**Project Type**: Web application (frontend + backend)  
+**Performance Goals**: 
+- Query response time < 5 seconds (95th percentile)
+- Support 10+ concurrent users
+- Visualization rendering < 2 seconds
+**Constraints**: 
+- Max 1000 rows per query result
+- 30-second query timeout
+- SELECT-only SQL operations
+- No authentication for MVP
+**Scale/Scope**: 
+- Single SQLite database (~200k flight records)
+- 1 backend API service
+- 1 frontend Streamlit app
+- ~10-15 API endpoints
+- ~5 visualization types
 
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+✅ **Security - Prompt Injection Protection**: 
+- LangChain agent uses parameterized queries
+- SQL validation to allow SELECT-only operations
+- Input sanitization implemented
+- Query result limits enforced
+
+✅ **Code Quality - Linting**: 
+- Black, Pylint, Flake8, isort configured
+- Pre-commit hooks enabled
+- Type hints with mypy validation
+
+✅ **Vulnerability Management**: 
+- Bandit for security scanning
+- Safety/pip-audit for dependency checks
+- Secrets detection with detect-secrets
+
+✅ **Testing Requirements**: 
+- Unit tests for all backend functions
+- Integration tests for LangChain agent
+- API endpoint tests
+- Security tests for SQL injection/prompt injection
+
+✅ **Observability**: 
+- Structured logging for all queries
+- Query execution tracking
+- Error logging and monitoring
 
 ## Project Structure
 
 ### Documentation (this feature)
 
 ```text
-specs/[###-feature]/
-├── plan.md              # This file (/speckit.plan command output)
-├── research.md          # Phase 0 output (/speckit.plan command)
-├── data-model.md        # Phase 1 output (/speckit.plan command)
-├── quickstart.md        # Phase 1 output (/speckit.plan command)
-├── contracts/           # Phase 1 output (/speckit.plan command)
-└── tasks.md             # Phase 2 output (/speckit.tasks command - NOT created by /speckit.plan)
+.specify/specs/
+├── plan.md              # This file
+├── research.md          # Phase 0: LangChain SQL agent patterns, visualization libraries
+├── data-model.md        # Phase 1: API contracts, data models
+├── quickstart.md        # Phase 1: Setup and run instructions
+├── contracts/           # Phase 1: API endpoint definitions
+└── tasks.md             # Phase 2: Implementation task breakdown
 ```
 
 ### Source Code (repository root)
-<!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
--->
 
 ```text
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
+sql-agent/
+├── data/
+│   └── flight.db                    # SQLite database
+│
+├── backend/
+│   ├── src/
+│   │   ├── __init__.py
+│   │   ├── main.py                  # FastAPI app entry point
+│   │   ├── config.py                # Configuration (DB path, LLM keys, etc.)
+│   │   ├── models/
+│   │   │   ├── __init__.py
+│   │   │   ├── query.py             # QueryRequest, QueryResponse models
+│   │   │   └── visualization.py    # Visualization data models
+│   │   ├── services/
+│   │   │   ├── __init__.py
+│   │   │   ├── sql_agent.py         # LangChain SQL agent service
+│   │   │   ├── visualization.py    # Visualization generation logic
+│   │   │   └── database.py          # Database connection management
+│   │   ├── api/
+│   │   │   ├── __init__.py
+│   │   │   ├── routes.py            # API route handlers
+│   │   │   └── middleware.py        # CORS, logging middleware
+│   │   └── utils/
+│   │       ├── __init__.py
+│   │       ├── security.py          # SQL validation, sanitization
+│   │       └── logger.py            # Structured logging setup
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   ├── conftest.py              # Pytest fixtures
+│   │   ├── unit/
+│   │   │   ├── test_sql_agent.py
+│   │   │   ├── test_visualization.py
+│   │   │   └── test_security.py
+│   │   ├── integration/
+│   │   │   ├── test_api_endpoints.py
+│   │   │   └── test_agent_workflow.py
+│   │   └── security/
+│   │       ├── test_sql_injection.py
+│   │       └── test_prompt_injection.py
+│   ├── requirements.txt             # Python dependencies
+│   ├── requirements-dev.txt         # Development dependencies
+│   ├── .pylintrc                    # Pylint configuration
+│   ├── pyproject.toml               # Black, isort, mypy config
+│   └── Dockerfile                   # Backend container
+│
+├── frontend/
+│   ├── src/
+│   │   ├── __init__.py
+│   │   ├── app.py                   # Main Streamlit app
+│   │   ├── components/
+│   │   │   ├── __init__.py
+│   │   │   ├── chat.py              # Chat message components
+│   │   │   ├── input.py             # Query input component
+│   │   │   └── visualization.py    # Chart rendering components
+│   │   ├── services/
+│   │   │   ├── __init__.py
+│   │   │   └── api_client.py        # Backend API client
+│   │   └── utils/
+│   │       ├── __init__.py
+│   │       └── formatters.py        # Response formatting utilities
+│   ├── tests/
+│   │   ├── test_components.py
+│   │   └── test_api_client.py
+│   ├── requirements.txt
+│   └── .streamlit/
+│       └── config.toml              # Streamlit configuration
+│
+├── .github/
+│   └── workflows/
+│       ├── backend-ci.yml           # Backend testing pipeline
+│       └── frontend-ci.yml          # Frontend testing pipeline
+│
+├── .pre-commit-config.yaml          # Pre-commit hooks config
+├── docker-compose.yml               # Local development orchestration
+├── README.md                        # Project overview and setup
+├── setup.ipynb                      # Database setup notebook (existing)
+└── .gitignore
 
-tests/
-├── contract/
-├── integration/
-└── unit/
-
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
-backend/
-├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
-└── tests/
-
-frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-└── tests/
-
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
-
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
 ```
 
-**Structure Decision**: [Document the selected structure and reference the real
-directories captured above]
+**Structure Decision**: Selected Option 2 (Web application) with separated backend and frontend directories. This structure supports:
+- Independent development and testing of backend/frontend
+- Clear separation of concerns
+- Easy deployment as separate services if needed
+- Backend can be tested independently with API clients
+- Frontend focuses purely on UI/UX with API integration
 
 ## Complexity Tracking
 
-> **Fill ONLY if Constitution Check has violations that must be justified**
+> No constitution violations - all complexity is justified and aligns with requirements.
 
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+**Architecture Justification**:
+- **Separate Frontend/Backend**: Required for scalability and allows independent deployment
+- **LangChain Framework**: Constitution mandates LangChain for agent orchestration; reduces complexity vs. building from scratch
+- **Streamlit vs. React/Vue**: Streamlit chosen for rapid development and built-in visualization support; simpler than full JavaScript framework
+- **FastAPI vs. Flask**: FastAPI provides automatic API documentation, async support, and better type safety with Pydantic
+- **SQLite vs. PostgreSQL**: SQLite sufficient for MVP scale; simpler setup, no separate database server needed
