@@ -1,0 +1,85 @@
+# Git
+.git/
+.gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+ENV/
+
+# Environment Files
+.env
+.env.local
+*.env
+!.env.example
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+tests/
+
+# Logs
+*.log
+logs/
+
+# Documentation
+*.md
+!README.md
+docs/
+specs/
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+
+# Credentials (critical!)
+credentials/
+*.json
+*.key
+*.pem
+*.crt
+
+# Data files
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Node modules (if any)
+node_modules/
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Other
+*.tmp
+*.bak
+*.swp
+setup/

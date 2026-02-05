@@ -1,22 +1,29 @@
 # Core Dependencies
-fastapi==0.109.0
-uvicorn[standard]==0.27.0
-pydantic==2.5.3
-pydantic-settings==2.1.0
-python-dotenv==1.0.0
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-dotenv
 
 # LangChain and LLM
-langchain==0.1.0
-langchain-openai==0.0.5
-langchain-community==0.0.13
-openai==1.10.0
+langchain
+langchain-google-genai
+langchain-google-vertexai
+langchain-community
+google-generativeai
+google-auth
 
 # Database
-sqlalchemy==2.0.25
+sqlalchemy
 
 # Data Processing
-pandas==2.2.0
-plotly==5.18.0
+pandas
+bokeh
 
-# HTTP Client
-requests==2.31.0
+# Code Quality
+black
+pylint
+flake8
+mypy
+bandit
+safety

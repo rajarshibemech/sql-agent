@@ -1,0 +1,455 @@
+openapi: 3.0.3
+info:
+  title: Natural Language SQL Query Chatbot API
+  description: API for querying flight database using natural language
+  version: 1.0.0
+  contact:
+    name: SQL Agent Team
+
+servers:
+  - url: http://localhost:8000
+    description: Development server
+  - url: https://api.sql-agent.example.com
+    description: Production server (TBD)
+
+paths:
+  /api/query:
+    post:
+      summary: Submit natural language query
+      description: Process a natural language question and return results with optional visualization
+      operationId: submitQuery
+      tags:
+        - Query
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryRequest'
+            examples:
+              simpleQuery:
+                summary: Simple query without context
+                value:
+                  query: "What is the average departure delay for flight AA428?"
+              queryWithContext:
+                summary: Query with conversation context
+                value:
+                  query: "How about for AA429?"
+                  context:
+                    - role: user
+                      content: "What's the average delay for AA428?"
+                    - role: assistant
+                      content: "The average departure delay for flight AA428 is 12.5 minutes."
+      responses:
+        '200':
+          description: Successful query response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryResponse'
+              examples:
+                successNoVisualization:
+                  summary: Success without visualization
+                  value:
+                    status: success
+                    answer: "The average departure delay for flight AA428 is 12.5 minutes based on 156 flights in the database."
+                    sql_query: "SELECT AVG(DepDelay) as avg_delay FROM hflights WHERE FlightNum = 'AA428'"
+                    result_data:
+                      avg_delay: 12.5
+                      row_count: 156
+                    visualization:
+                      type: none
+                      data: null
+                      config: null
+                    execution_time_ms: 1234
+                    timestamp: "2026-02-03T10:30:45Z"
+                successWithVisualization:
+                  summary: Success with bar chart
+                  value:
+                    status: success
+                    answer: "Here's the average departure delay by month for 2011."
+                    sql_query: "SELECT Month, AVG(DepDelay) as avg_delay FROM hflights WHERE Year = 2011 GROUP BY Month ORDER BY Month LIMIT 1000"
+                    result_data:
+                      - Month: 1
+                        avg_delay: 8.3
+                      - Month: 2
+                        avg_delay: 10.1
+                      - Month: 3
+                        avg_delay: 7.9
+                    visualization:
+                      type: bar
+                      data:
+                        x: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                        y: [8.3, 10.1, 7.9, 6.5, 9.2, 15.4, 12.8, 11.3, 8.7, 7.1, 9.8, 14.2]
+                        labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+                      config:
+                        title: "Average Departure Delay by Month (2011)"
+                        x_label: "Month"
+                        y_label: "Average Delay (minutes)"
+                    execution_time_ms: 2156
+                    timestamp: "2026-02-03T10:31:22Z"
+                errorResponse:
+                  summary: Query execution error
+                  value:
+                    status: error
+                    error:
+                      code: "QUERY_EXECUTION_FAILED"
+                      message: "Unable to process query. Please try rephrasing your question."
+                      details: "SQL generation failed: ambiguous column reference"
+                    timestamp: "2026-02-03T10:32:15Z"
+        '400':
+          description: Bad request - invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryResponse'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryResponse'
+        '503':
+          description: Service unavailable (database/LLM issues)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryResponse'
+
+  /api/health:
+    get:
+      summary: Health check
+      description: Check the health status of the service and its dependencies
+      operationId: healthCheck
+      tags:
+        - Monitoring
+      responses:
+        '200':
+          description: Service health status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              examples:
+                healthy:
+                  summary: All systems healthy
+                  value:
+                    status: healthy
+                    database: connected
+                    llm_service: available
+                    version: "1.0.0"
+                    timestamp: "2026-02-03T10:33:00Z"
+                degraded:
+                  summary: Degraded service
+                  value:
+                    status: degraded
+                    database: connected
+                    llm_service: slow_response
+                    version: "1.0.0"
+                    timestamp: "2026-02-03T10:33:00Z"
+
+  /api/schema:
+    get:
+      summary: Get database schema
+      description: Retrieve database schema information for debugging
+      operationId: getSchema
+      tags:
+        - Metadata
+      responses:
+        '200':
+          description: Database schema information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaResponse'
+              examples:
+                schema:
+                  summary: Flight database schema
+                  value:
+                    tables:
+                      - name: hflights
+                        columns:
+                          - name: Year
+                            type: INTEGER
+                          - name: Month
+                            type: INTEGER
+                          - name: FlightNum
+                            type: TEXT
+                          - name: DepDelay
+                            type: REAL
+                          - name: ArrDelay
+                            type: REAL
+                        row_count: 227496
+
+  /api/examples:
+    get:
+      summary: Get example queries
+      description: Retrieve categorized example queries to help users get started
+      operationId: getExamples
+      tags:
+        - Guidance
+      responses:
+        '200':
+          description: Example query categories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamplesResponse'
+              examples:
+                examples:
+                  summary: Example queries by category
+                  value:
+                    examples:
+                      - category: "Basic Statistics"
+                        queries:
+                          - "What is the average departure delay?"
+                          - "How many flights are in the database?"
+                          - "What's the longest flight distance?"
+                      - category: "Specific Flights"
+                        queries:
+                          - "Show me flights from Houston"
+                          - "What's the delay for flight AA428?"
+                          - "Which carrier operates flight 1234?"
+                      - category: "Time-based Analysis"
+                        queries:
+                          - "Show departure delays by month"
+                          - "Which day of the week has the most delays?"
+                          - "What's the trend in delays over time?"
+
+components:
+  schemas:
+    ChatContext:
+      type: object
+      required:
+        - role
+        - content
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+          description: Message sender role
+        content:
+          type: string
+          description: Message content
+      example:
+        role: user
+        content: "What is the average delay?"
+
+    QueryRequest:
+      type: object
+      required:
+        - query
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Natural language question
+          example: "What is the average departure delay?"
+        context:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatContext'
+          description: Previous conversation context (optional)
+          nullable: true
+
+    VisualizationData:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          enum: [bar, line, pie, table, none]
+          description: Type of visualization
+        data:
+          type: object
+          nullable: true
+          description: Visualization data points
+          additionalProperties: true
+        config:
+          type: object
+          nullable: true
+          description: Visualization configuration
+          additionalProperties: true
+
+    ErrorDetail:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: Error code identifier
+          example: "QUERY_EXECUTION_FAILED"
+        message:
+          type: string
+          description: Human-readable error message
+          example: "Unable to process query. Please try rephrasing your question."
+        details:
+          type: string
+          nullable: true
+          description: Additional error details
+          example: "SQL generation failed: ambiguous column reference"
+
+    QueryResponse:
+      type: object
+      required:
+        - status
+        - timestamp
+      properties:
+        status:
+          type: string
+          enum: [success, error]
+          description: Response status
+        answer:
+          type: string
+          nullable: true
+          description: Natural language answer
+        sql_query:
+          type: string
+          nullable: true
+          description: Generated SQL query
+        result_data:
+          oneOf:
+            - type: object
+            - type: array
+          nullable: true
+          description: Query result data
+        visualization:
+          $ref: '#/components/schemas/VisualizationData'
+          nullable: true
+        error:
+          $ref: '#/components/schemas/ErrorDetail'
+          nullable: true
+        execution_time_ms:
+          type: integer
+          nullable: true
+          description: Query execution time in milliseconds
+        timestamp:
+          type: string
+          format: date-time
+          description: Response timestamp
+
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - database
+        - llm_service
+        - version
+        - timestamp
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+          description: Overall service health
+        database:
+          type: string
+          description: Database connection status
+          example: "connected"
+        llm_service:
+          type: string
+          description: LLM service availability status
+          example: "available"
+        version:
+          type: string
+          description: API version
+          example: "1.0.0"
+        timestamp:
+          type: string
+          format: date-time
+          description: Health check timestamp
+
+    ColumnInfo:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+          description: Column name
+        type:
+          type: string
+          description: Column data type
+
+    TableInfo:
+      type: object
+      required:
+        - name
+        - columns
+        - row_count
+      properties:
+        name:
+          type: string
+          description: Table name
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ColumnInfo'
+          description: Table columns
+        row_count:
+          type: integer
+          description: Number of rows in table
+
+    SchemaResponse:
+      type: object
+      required:
+        - tables
+      properties:
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/TableInfo'
+          description: Database tables
+
+    ExampleCategory:
+      type: object
+      required:
+        - category
+        - queries
+      properties:
+        category:
+          type: string
+          description: Category name
+          example: "Basic Statistics"
+        queries:
+          type: array
+          items:
+            type: string
+          description: Example queries in this category
+
+    ExamplesResponse:
+      type: object
+      required:
+        - examples
+      properties:
+        examples:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExampleCategory'
+          description: Categorized example queries
+
+tags:
+  - name: Query
+    description: Natural language query operations
+  - name: Monitoring
+    description: Health and status monitoring
+  - name: Metadata
+    description: Database schema and metadata
+  - name: Guidance
+    description: User guidance and examples

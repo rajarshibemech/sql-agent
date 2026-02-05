@@ -1,28 +1,29 @@
-# Feature Specification: Natural Language SQL Query Chatbot
+# Feature Specification: Natural Language Database Query Chatbot
 
-**Feature Branch**: `feature-sqlagent`  
-**Created**: 2026-02-01  
-**Status**: Draft  
-**Input**: A SQL agent to draw insights from a SQLite database. It should be able to provide answers to simple user queries via a single page frontend with FastAPI backend. No authentication required for MVP.
+**Feature Branch**: `feature-sqlagent`
+**Created**: 2026-02-01
+**Updated**: 2026-02-04
+**Status**: Draft
+**Input**: A conversational system to draw insights from flight data. Users should be able to ask questions in plain English via a chat interface and receive answers with visualizations. No authentication required for MVP.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Natural Language Query with Text Response (Priority: P1)
 
-A user lands on the chatbot interface and asks a question in natural language about flight data. The system converts the query to SQL, executes it against the database, and returns the answer in conversational format.
+A user lands on the chatbot interface and asks a question in natural language about flight data. The system interprets the question, retrieves relevant data, and returns the answer in conversational format.
 
 **Example**: User asks "What is the average departure delay for flight AA428?" and receives "The average departure delay for flight AA428 is 12.5 minutes based on 156 flights in the database."
 
-**Why this priority**: This is the core functionality - natural language to SQL conversion with meaningful responses. Without this, the system has no value.
+**Why this priority**: This is the core functionality - understanding natural language questions and providing meaningful answers. Without this, the system has no value.
 
-**Independent Test**: Can be tested with a simple API endpoint that accepts text queries and returns text responses, verifying the LangChain SQL agent works correctly.
+**Independent Test**: Can be tested by submitting text queries and verifying the system returns accurate, conversational text responses based on the underlying data.
 
 **Acceptance Scenarios**:
 
-1. **Given** user is on the homepage, **When** they type "What is the average departure delay?" and click send, **Then** they receive a text response with the calculated average
+1. **Given** user is on the homepage, **When** they type "What is the average departure delay?" and submit the query, **Then** they receive a text response with the calculated average
 2. **Given** user enters a query about a specific flight number, **When** the query is submitted, **Then** the system returns data specific to that flight
 3. **Given** user asks an ambiguous question, **When** the query is processed, **Then** the system asks for clarification or provides the best interpretation
-4. **Given** database returns empty results, **When** query is executed, **Then** system responds "No data found for your query" rather than showing an error
+4. **Given** no data matches the query, **When** query is executed, **Then** system responds "No data found for your query" rather than showing an error
 
 ---
 
@@ -60,7 +61,7 @@ Users can see their previous queries and responses in the chat interface, and ca
 
 1. **Given** user has asked previous questions, **When** they view the chat interface, **Then** all previous questions and answers are visible in chronological order
 2. **Given** user asks a follow-up question with pronouns or references, **When** processed, **Then** system uses conversation context to resolve ambiguities
-3. **Given** user starts a new session, **When** they return to the page, **Then** conversation history is cleared (for MVP - no persistence)
+3. **Given** user starts a new session, **When** they return to the page, **Then** conversation history is cleared (no persistence for MVP)
 
 ---
 
@@ -82,83 +83,140 @@ The interface provides example queries and suggestions to help users understand 
 
 ### Edge Cases
 
-- What happens when user asks a question about non-existent tables or columns?
+- What happens when user asks a question about data that doesn't exist?
   - System should respond gracefully: "I don't have data about [topic] in the database"
-- How does system handle queries that would return thousands of rows?
-  - Implement result limit (max 1000 rows) and inform user if results are truncated
-- What if user asks a non-database question like "What's the weather?"
+- How does system handle queries that would return very large result sets?
+  - Implement result limit (max 1000 rows) and inform user if results are truncated: "Showing first 1000 results of [total]"
+- What if user asks a question unrelated to the available data (like "What's the weather?")?
   - System should respond: "I can only answer questions about flight data in the database"
-- What happens when the database is locked or unavailable?
-  - Return error message: "Database temporarily unavailable, please try again"
-- How does system handle SQL injection attempts in natural language?
-  - LangChain agent uses parameterized queries; validate and sanitize all inputs
-- What if LLM generates invalid SQL?
-  - Catch SQL errors and retry with clarification, or return friendly error message
-- What happens when visualization data is too large to render?
-  - Limit visualization to top/bottom N items with note about truncation
+- What happens when the data source is unavailable?
+  - Return error message: "System temporarily unavailable, please try again"
+- How does system prevent malicious data manipulation attempts?
+  - System must be read-only - no ability to modify, delete, or add data through queries
+- What if the system cannot interpret the user's question?
+  - Ask for clarification or suggest rephrasing: "I didn't understand your question. Could you try asking it differently?"
+- What happens when visualization data is too large to render effectively?
+  - Limit visualization to most relevant subset (top/bottom N items) with note about truncation
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-#### Backend Requirements (FastAPI)
+#### Query and Response Capabilities
 
-- **FR-001**: System MUST provide a REST API endpoint `/api/query` that accepts natural language questions via POST
-- **FR-002**: System MUST use LangChain SQL agent to convert natural language to SQL queries
-- **FR-003**: System MUST execute SQL queries against SQLite database containing flight data (hflights table)
-- **FR-004**: System MUST return responses in JSON format containing: `{answer: string, sql_query: string, visualization_data: object, visualization_type: string}`
-- **FR-005**: System MUST limit query results to maximum 1000 rows to prevent performance issues
-- **FR-006**: System MUST implement query timeout of 30 seconds
-- **FR-007**: System MUST log all queries and responses for debugging purposes
-- **FR-008**: System MUST validate that generated SQL is SELECT-only (no INSERT, UPDATE, DELETE, DROP)
-- **FR-009**: System MUST provide CORS headers to allow frontend requests from any origin (for development)
-- **FR-010**: System MUST determine appropriate visualization type based on query results (bar, line, pie, or none)
+- **FR-001**: Users MUST be able to submit questions in natural language through a text input
+- **FR-002**: System MUST interpret natural language questions and retrieve relevant data from the flight database
+- **FR-003**: System MUST return answers in conversational, human-readable format
+- **FR-004**: System MUST respond to queries within a reasonable timeframe (target: under 5 seconds for most queries)
+- **FR-005**: System MUST limit responses to a maximum of 1000 data rows to ensure usability
+- **FR-006**: System MUST handle queries that return no results gracefully with user-friendly messages
+- **FR-007**: System MUST prevent any data modification operations - all queries are read-only
+- **FR-008**: System MUST log user queries for analysis and improvement purposes
 
-#### Frontend Requirements
+#### Visualization Capabilities
 
-- **FR-011**: Frontend MUST be a single-page application with chat interface
-- **FR-012**: Frontend MUST display user messages on right side and system responses on left side
-- **FR-013**: Frontend MUST provide input field and send button for queries
-- **FR-014**: Frontend MUST display loading indicator while query is processing
-- **FR-015**: Frontend MUST render text responses in readable format
-- **FR-016**: Frontend MUST render charts using a visualization library when visualization_data is provided
-- **FR-017**: Frontend MUST show error messages in user-friendly format
-- **FR-018**: Frontend MUST auto-scroll to latest message when new responses arrive
-- **FR-019**: Frontend MUST be responsive and work on desktop and tablet screens
-- **FR-020**: Frontend MUST allow users to submit queries with Enter key
+- **FR-009**: System MUST automatically determine when visualizations would enhance understanding
+- **FR-010**: System MUST generate appropriate chart types based on data characteristics:
+  - Time-series data: line or bar charts
+  - Categorical comparisons: bar charts
+  - Distribution/proportional data: pie charts
+- **FR-011**: System MUST display visualizations alongside text explanations
+- **FR-012**: Visualizations MUST be readable and properly labeled (axes, legends, titles)
 
-#### Data Requirements
+#### User Interface Capabilities
 
-- **FR-021**: System MUST work with existing SQLite database (flight.db) with hflights table
-- **FR-022**: System MUST handle NULL values in database gracefully
-- **FR-023**: System MUST format dates and times in human-readable format in responses
+- **FR-013**: Interface MUST display messages in a chat-like format with clear distinction between user and system messages
+- **FR-014**: Interface MUST show user messages and system responses in chronological order
+- **FR-015**: Interface MUST provide visual feedback when processing queries (loading indicator)
+- **FR-016**: Interface MUST display error messages in a clear, non-technical format
+- **FR-017**: Interface MUST automatically scroll to show the latest message
+- **FR-018**: Interface MUST work on both desktop and tablet screen sizes
+- **FR-019**: Users MUST be able to submit queries using either button click or keyboard shortcuts
+
+#### Conversation Capabilities
+
+- **FR-020**: System MUST maintain conversation history within a session
+- **FR-021**: System MUST use conversation context to understand follow-up questions
+- **FR-022**: System MUST clear conversation history when users start a new session (no persistence for MVP)
+
+#### Guidance Capabilities
+
+- **FR-023**: Interface MUST show 3-5 example queries when users first arrive
+- **FR-024**: Example queries MUST be clickable and populate the input field when selected
+- **FR-025**: System MUST handle NULL or missing values in data without errors
 
 ### Key Entities
 
-- **ChatMessage**: Represents a single message in the conversation
-  - Attributes: message text, sender (user/system), timestamp, visualization data (optional)
-  
-- **QueryRequest**: User's natural language query
-  - Attributes: query text, session ID (for future), timestamp
-  
-- **QueryResponse**: System's response to user query
-  - Attributes: answer text, SQL query executed, result data, visualization type, error (if any)
-  
-- **Flight Record**: Represents flight data from hflights table
-  - Attributes: Flight number, departure/arrival times, delays, origin, destination, distance, carrier
-  
-- **Visualization**: Chart/graph data for visual representation
-  - Attributes: chart type (bar/line/pie), data points, labels, title
+- **Conversation**: A session of interaction between user and system
+  - Contains: sequence of messages, context for understanding follow-ups
+
+- **Message**: A single exchange in the conversation
+  - User message: question in natural language
+  - System message: answer text, optional visualization, timestamp
+
+- **Query**: User's information request
+  - Contains: question text, timestamp, session context
+
+- **Response**: System's answer to a query
+  - Contains: answer text, data retrieved, visualization (if applicable), success/error status
+
+- **Flight Data**: Information about flights
+  - Contains: flight identifiers, times, delays, locations, carriers, distances
+
+- **Visualization**: Visual representation of data
+  - Contains: chart type, data points, labels, title
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: Users can successfully get answers to at least 80% of well-formed questions about flight data
+- **SC-001**: Users successfully receive accurate answers to at least 80% of well-formed questions about flight data
 - **SC-002**: System responds to queries within 5 seconds for 95% of requests
-- **SC-003**: Zero SQL injection vulnerabilities when tested with OWASP top 10 injection patterns
-- **SC-004**: Visualization is automatically generated and correctly displayed for at least 70% of queries with numerical results
-- **SC-005**: System handles at least 10 concurrent users without performance degradation
+- **SC-003**: Users cannot perform any unauthorized data modifications (100% read-only enforcement)
+- **SC-004**: Appropriate visualizations are automatically displayed for at least 70% of queries with numerical results
+- **SC-005**: System supports at least 10 concurrent users without performance degradation
 - **SC-006**: Error rate is below 5% for valid natural language queries
-- **SC-007**: Chat interface loads and is interactive within 2 seconds on standard broadband connection
-- **SC-008**: All generated SQL queries are SELECT-only (0% destructive operations allowed through)
+- **SC-007**: Interface loads and becomes interactive within 2 seconds on standard broadband connection
+- **SC-008**: Users can complete common query tasks (average, count, comparison) without technical knowledge
+- **SC-009**: Follow-up questions that reference previous context are correctly understood at least 75% of the time
+
+## Assumptions *(mandatory)*
+
+1. **Data Availability**: A flight data source exists and contains historical flight information including delays, times, carriers, and routes
+2. **Data Schema**: Flight data has a consistent structure that can be queried systematically
+3. **Language Processing**: A language understanding capability is available to interpret natural language questions
+4. **Single Language**: Users will ask questions in English only (for MVP)
+5. **Network Connectivity**: Users have stable internet connection to interact with the system
+6. **Browser Compatibility**: Users access the system through modern web browsers (Chrome, Firefox, Safari, Edge - last 2 versions)
+7. **Data Updates**: Flight data is relatively static and doesn't require real-time updates during MVP
+8. **User Context**: Users understand they're querying flight data and have basic knowledge of flight terminology (delays, carriers, routes)
+9. **Session Management**: For MVP, sessions are temporary and don't need to persist across browser restarts
+10. **Concurrent Access**: Maximum 10 concurrent users during MVP testing phase
+
+## Dependencies *(mandatory)*
+
+1. **Flight Database**: Existing flight data repository containing historical flight information
+2. **Language Understanding Service**: Capability to process natural language and determine user intent
+3. **Data Query Engine**: Mechanism to retrieve data based on interpreted user questions
+4. **Visualization Engine**: Capability to generate charts and graphs from data
+5. **Web Hosting**: Infrastructure to serve the chat interface to users
+6. **Logging Infrastructure**: System for recording queries and responses for analysis
+
+## Out of Scope *(mandatory)*
+
+The following capabilities are explicitly excluded from this feature:
+
+1. **User Authentication**: No login, user accounts, or personalization (MVP is open access)
+2. **Data Persistence**: No saving of conversation history across sessions
+3. **Multi-Database Support**: Only flight data is queryable (no weather, hotel, or other travel data)
+4. **Real-Time Data**: No live flight tracking or real-time updates
+5. **Data Export**: No ability to download results as CSV, Excel, or other formats
+6. **Advanced Analytics**: No predictive analytics, machine learning insights, or forecasting
+7. **Data Modification**: No ability to add, update, or delete flight data through the interface
+8. **Multi-Language Support**: English only for MVP
+9. **Voice Input**: Text-only queries (no speech recognition)
+10. **Mobile App**: Web interface only (responsive design for tablets, but no native mobile app)
+11. **Advanced Visualizations**: No interactive charts, 3D visualizations, or custom chart configurations
+12. **Collaboration Features**: No sharing conversations, commenting, or multi-user collaboration
+13. **API Access**: No programmatic access for external systems
+14. **Custom Data Sources**: Users cannot upload their own datasets

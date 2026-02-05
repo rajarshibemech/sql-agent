@@ -15,7 +15,7 @@ class APIClient:
     def __init__(self) -> None:
         """Initialize API client with backend URL."""
         self.base_url = os.getenv("BACKEND_API_URL", "http://localhost:8000")
-        self.timeout = 35  # 35 seconds (backend has 30s timeout)
+        self.timeout = 300  # 300 seconds (5 minutes) for long-running LLM queries
 
     def query(self, query_text: str, context: Optional[list] = None) -> Dict[str, Any]:
         """Send query to backend and get response.

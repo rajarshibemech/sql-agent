@@ -1,20 +1,19 @@
 ﻿column_name,Description
 arrival_timestamp,The timestamp of arrival of the aircraft
-departure_timestamp,The timestmap of departure of the aircraft
-Day of Week," The day of the week on which the flight took place (e.g., Monday, Tuesday, etc.)."
-Departure Time, The scheduled departure time of the flight.
-Arrival Time, The scheduled arrival time of the flight.
-Unique Carrier, A code representing the unique airline carrier operating the flight.
-Flight Number, The unique identifier assigned to the flight.
-Tail Number, The unique identifier for the aircraft operating the flight.
-Actual Elapsed Time," The total time taken for the flight, including both air time and any ground time."
-Air Time, The time spent in the air during the flight.
-Arrival Delay, The difference between the scheduled arrival time and the actual arrival time of the flight.
+dep_timestamp,The timestmap of departure of the aircraft
+ArrTime, The scheduled departure time of the flight.
+DepTime, The scheduled arrival time of the flight.
+UniqueCarrier, A code representing the unique airline carrier operating the flight.
+FlightNum, The unique identifier assigned to the flight.
+TailNum, The unique identifier for the aircraft operating the flight.
+ActualElapsedTime," The total time taken for the flight, including both air time and any ground time."
+AirTime, The time spent in the air during the flight.
+ArrivalDelay, The difference between the scheduled arrival time and the actual arrival time of the flight.
 Origin, The airport code or location from which the flight departed.
-Destination (Dest), The airport code or location to which the flight was headed.
+Dest, The airport code or location to which the flight was headed.
 Distance, The distance between the origin and destination airport
-Taxi In, The time taken by the aircraft to taxi from the runway to the gate upon arrival.
-Taxi Out, The time taken by the aircraft to taxi from the gate to the runway for departure.
+TaxiIn, The time taken by the aircraft to taxi from the runway to the gate upon arrival.
+TaxiOut, The time taken by the aircraft to taxi from the gate to the runway for departure.
 Cancelled, Indicates whether the flight was cancelled (1) or not (0).
-Cancellation Code, A code indicating the reason for flight cancellation (if applicable).
+CancellationCode, A code indicating the reason for flight cancellation (if applicable).
 Diverted, Indicates whether the flight was diverted to a different airport (1) or not (0).

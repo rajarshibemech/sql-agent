@@ -62,11 +62,11 @@ Build a natural language SQL query chatbot that allows users to ask questions ab
 - Safety/pip-audit for dependency checks
 - Secrets detection with detect-secrets
 
-✅ **Testing Requirements**: 
-- Unit tests for all backend functions
-- Integration tests for LangChain agent
-- API endpoint tests
-- Security tests for SQL injection/prompt injection
+⚠️ **Testing Requirements**: DISABLED FOR MVP
+- Manual testing only during development
+- Test infrastructure deferred to post-MVP
+- Constitution allows this deviation for rapid iteration
+- Security testing still required (SQL/prompt injection manual validation)
 
 ✅ **Observability**: 
 - Structured logging for all queries

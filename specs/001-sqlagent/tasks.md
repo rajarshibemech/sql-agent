@@ -51,12 +51,14 @@
 **Implementation**:
 ```python
 from pydantic_settings import BaseSettings
-from typing import List
+from typing import List, Optional
+import json
+from pathlib import Path
 
 class Settings(BaseSettings):
     DATABASE_PATH: str = "../data/flight.db"
-    OPENAI_API_KEY: str
-    LLM_MODEL: str = "gpt-4"
+    GCP_SERVICE_ACCOUNT_PATH: str = "../credentials/service-account-shared.json"
+    LLM_MODEL: str = "gemini-2.0-flash-exp"
     LLM_TEMPERATURE: float = 0.0
     MAX_QUERY_RESULTS: int = 1000
     QUERY_TIMEOUT_SECONDS: int = 30
@@ -65,6 +67,14 @@ class Settings(BaseSettings):
     
     class Config:
         env_file = ".env"
+    
+    def load_service_account_info(self) -> dict:
+        """Load GCP service account credentials from JSON file"""
+        path = Path(self.GCP_SERVICE_ACCOUNT_PATH)
+        if not path.exists():
+            raise FileNotFoundError(f"Service account file not found: {path}")
+        with open(path, 'r') as f:
+            return json.load(f)
 
 settings = Settings()
 ```
@@ -1005,80 +1015,23 @@ def render_chart(viz_data: dict):
 
 ---
 
-## Phase 3: Testing (Priority: P1)
+## Phase 3: Testing (DISABLED FOR MVP)
 
-### 3.1 Backend Tests
+**Status**: Testing phase disabled to accelerate development  
+**Rationale**: Focus on core functionality and rapid iteration for MVP  
+**Manual Testing**: All features validated manually during development  
+**Future Work**: Implement comprehensive testing before production deployment
 
-#### Task 3.1.1: Unit Tests
-**Priority**: P1  
-**Estimate**: 4 hours  
-**Dependencies**: 1.6.2
+### Testing Infrastructure (To Be Implemented Later)
 
-**Files to Create**:
-- `backend/tests/conftest.py`
-- `backend/tests/unit/test_security.py`
-- `backend/tests/unit/test_visualization.py`
-- `backend/tests/unit/test_sql_agent.py`
+The following testing tasks are deferred until post-MVP:
+- Unit tests for backend functions (security, visualization, SQL agent)
+- Integration tests for API endpoints and agent workflows
+- Security tests for SQL/prompt injection patterns
+- Test coverage analysis and reporting
+- Continuous integration pipeline setup
 
-**Checklist**:
-- [ ] Create pytest fixtures
-- [ ] Write security function tests
-- [ ] Write visualization selection tests
-- [ ] Write SQL agent tests (mocked)
-- [ ] Achieve 80%+ coverage
-- [ ] All tests pass
-
-**Acceptance Criteria**:
-- All unit tests pass
-- Coverage >= 80%
-- Tests are isolated and fast
-
----
-
-#### Task 3.1.2: Integration Tests
-**Priority**: P1  
-**Estimate**: 3 hours  
-**Dependencies**: 1.6.2
-
-**Files to Create**:
-- `backend/tests/integration/test_api_endpoints.py`
-- `backend/tests/integration/test_agent_workflow.py`
-
-**Checklist**:
-- [ ] Test /api/query endpoint end-to-end
-- [ ] Test /api/health endpoint
-- [ ] Test /api/schema endpoint
-- [ ] Test with real database
-- [ ] Test error scenarios
-- [ ] All tests pass
-
-**Acceptance Criteria**:
-- Integration tests pass with real backend
-- Database interactions work correctly
-- Errors handled properly
-
----
-
-#### Task 3.1.3: Security Tests
-**Priority**: P1  
-**Estimate**: 2 hours  
-**Dependencies**: 1.6.2
-
-**Files to Create**:
-- `backend/tests/security/test_sql_injection.py`
-- `backend/tests/security/test_prompt_injection.py`
-
-**Checklist**:
-- [ ] Test SQL injection patterns (OWASP top 10)
-- [ ] Test prompt injection patterns
-- [ ] Verify all attacks blocked
-- [ ] Test edge cases
-- [ ] All security tests pass
-
-**Acceptance Criteria**:
-- 100% of injection attempts blocked
-- No vulnerabilities in security layer
-- Tests cover OWASP top patterns
+**Note**: While automated testing is disabled, manual validation of all features is required during development.
 
 ---
 

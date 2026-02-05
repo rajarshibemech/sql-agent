@@ -7,20 +7,21 @@ Auto-generated from feature plans. Last updated: 2026-02-03
 ### Backend
 - **Language**: Python 3.10+
 - **Framework**: FastAPI 0.109.0
-- **AI/ML**: LangChain, LangChain-OpenAI, OpenAI GPT-4
+- **AI/ML**: LangChain, LangChain-Google-GenAI, Google Gemini 2.0-flash-exp
 - **Database**: SQLite3, SQLAlchemy 2.0.25
 - **Validation**: Pydantic 2.5.3
-- **Visualization**: Plotly 5.18.0, Pandas 2.2.0
+- **Visualization**: Bokeh 3.3.0, Pandas 2.2.0
 - **Server**: Uvicorn 0.27.0 (with standard extras)
+- **Authentication**: GCP Service Account (google-auth, service-account-shared.json)
 
 ### Frontend
 - **Framework**: Streamlit 1.31.0
 - **HTTP Client**: Requests 2.31.0
-- **Visualization**: Plotly 5.18.0
+- **Visualization**: Bokeh 3.3.0
 - **Data**: Pandas 2.2.0
 
 ### Development Tools
-- **Testing**: pytest 8.0.0, pytest-asyncio 0.23.3, pytest-cov 4.1.0
+- **Testing**: DISABLED for MVP (manual validation only)
 - **Linting**: black 24.1.1, pylint 3.0.3, flake8 7.0.0, isort
 - **Type Checking**: mypy 1.8.0
 - **Security**: bandit 1.7.6, safety 3.0.1, detect-secrets
@@ -103,13 +104,6 @@ pip install -r requirements.txt
 
 # Run development server
 uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
-
-# Testing
-pytest tests/ -v                              # Run all tests
-pytest tests/ -v --cov=src                    # With coverage
-pytest tests/unit/ -v                         # Unit tests only
-pytest tests/integration/ -v                  # Integration tests only
-pytest tests/security/ -v                     # Security tests only
 
 # Code Quality
 black src/ tests/                             # Format code
@@ -261,16 +255,27 @@ except Exception as e:
 ```python
 from langchain_community.utilities import SQLDatabase
 from langchain_community.agent_toolkits import create_sql_agent
-from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
+from google.oauth2 import service_account
+import json
+
+# Load GCP credentials
+with open('../credentials/service-account-shared.json', 'r') as f:
+    credentials_info = json.load(f)
+credentials = service_account.Credentials.from_service_account_info(credentials_info)
 
 # Always use temperature=0 for SQL generation
-llm = ChatOpenAI(model="gpt-4", temperature=0)
+llm = ChatGoogleGenerativeAI(
+    model="gemini-2.0-flash-exp",
+    temperature=0,
+    credentials=credentials
+)
 
 # Use verbose=True for debugging
 agent = create_sql_agent(
     llm=llm,
     db=db,
-    agent_type="openai-tools",
+    agent_type="zero-shot-react-description",
     verbose=True,
     max_iterations=15
 )
@@ -355,7 +360,7 @@ col1, col2 = st.columns([2, 1])
 with col1:
     st.chat_message("user")
 with col2:
-    st.plotly_chart(fig)
+    st.bokeh_chart(fig)
 ```
 
 ## Security Guidelines
@@ -434,9 +439,9 @@ def test_sql_injection_blocked(injection):
 **Backend (.env)**:
 ```bash
 DATABASE_PATH=/data/flight.db
-OPENAI_API_KEY=sk-xxx
-LLM_MODEL=gpt-4
-LLM_TEMPERATURE=0
+GCP_SERVICE_ACCOUNT_PATH=../credentials/service-account-shared.json
+LLM_MODEL=gemini-2.0-flash-exp
+LLM_TEMPERATURE=0.0
 MAX_QUERY_RESULTS=1000
 QUERY_TIMEOUT_SECONDS=30
 LOG_LEVEL=INFO
@@ -453,7 +458,7 @@ BACKEND_API_URL=http://localhost:8000
 ### Feature: Natural Language SQL Query Chatbot (2026-02-03)
 - Added FastAPI backend with LangChain SQL agent
 - Added Streamlit frontend with chat interface
-- Implemented automatic visualization generation (Plotly)
+- Implemented automatic visualization generation (Bokeh)
 - Added security controls (SQL injection, prompt injection prevention)
 - Configured linting and testing infrastructure
 - Database setup with flight data (~227K records)

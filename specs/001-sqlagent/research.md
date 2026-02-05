@@ -25,17 +25,28 @@ LangChain provides `create_sql_agent()` function that combines LLM with SQL tool
 ```python
 from langchain_community.utilities import SQLDatabase
 from langchain_community.agent_toolkits import create_sql_agent
-from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
+from google.oauth2 import service_account
+import json
+
+# Load GCP service account credentials
+with open('../credentials/service-account-shared.json', 'r') as f:
+    credentials_info = json.load(f)
+credentials = service_account.Credentials.from_service_account_info(credentials_info)
 
 db = SQLDatabase.from_uri("sqlite:///data/flight.db")
-llm = ChatOpenAI(model="gpt-4", temperature=0)
-agent = create_sql_agent(llm, db=db, agent_type="openai-tools", verbose=True)
+llm = ChatGoogleGenerativeAI(
+    model="gemini-2.0-flash-exp",
+    temperature=0,
+    credentials=credentials
+)
+agent = create_sql_agent(llm, db=db, agent_type="zero-shot-react-description", verbose=True)
 ```
 
 **Agent Types**:
-- `openai-tools`: Best for OpenAI models with function calling
-- `openai-functions`: Legacy OpenAI function calling
-- `zero-shot-react-description`: Generic agent type
+- `zero-shot-react-description`: Recommended for Gemini and generic LLMs
+- `openai-tools`: For OpenAI models with function calling (not applicable for Gemini)
+- `openai-functions`: Legacy OpenAI function calling (not applicable for Gemini)
 
 ### Best Practices
 
@@ -85,7 +96,8 @@ def validate_sql(query: str) -> bool:
 ```
 
 ### Recommended Approach
-- Use `create_sql_agent()` with `openai-tools` agent type
+- Use `create_sql_agent()` with `zero-shot-react-description` agent type for Gemini
+- Authenticate using GCP service account JSON file
 - Custom SQL prefix prompt for flight data domain
 - Add query validation layer before execution
 - Implement result limiting (top_k parameter)
@@ -99,37 +111,55 @@ def validate_sql(query: str) -> bool:
 
 | Library | Pros | Cons | Verdict |
 |---------|------|------|---------|
-| **Plotly** | Interactive, beautiful, wide chart types | Larger bundle size | ✅ **Recommended** |
+| **Bokeh** | Interactive, powerful, Streamlit support, Python-native | Steeper learning curve | ✅ **Recommended** |
+| **Plotly** | Interactive, beautiful, wide chart types | Larger bundle size | Good alternative |
 | **Matplotlib** | Standard Python library, simple | Static, less interactive | Fallback option |
-| **Altair** | Declarative, Streamlit native support | Learning curve | Good alternative |
 | **Streamlit Native** | Built-in charts, simple API | Limited customization | For simple cases |
 
-### Recommended: Plotly with Streamlit
+### Recommended: Bokeh with Streamlit
 
-**Why Plotly**:
-- Native Streamlit support via `st.plotly_chart()`
-- Interactive hover, zoom, pan
-- Professional appearance
-- Wide variety of chart types
-- Good documentation
+**Why Bokeh**:
+- Native Streamlit support via `st.bokeh_chart()`
+- Highly interactive (hover, zoom, pan, selection)
+- Python-native (no JavaScript required)
+- Excellent for real-time/streaming data
+- Powerful customization options
+- Good performance with large datasets
 
 **Basic Implementation**:
 ```python
-import plotly.express as px
-import plotly.graph_objects as go
+from bokeh.plotting import figure
+from bokeh.models import HoverTool
 import streamlit as st
+import pandas as pd
 
 # Bar chart
-fig = px.bar(df, x='Month', y='AvgDelay', title='Average Delay by Month')
-st.plotly_chart(fig, use_container_width=True)
+p = figure(x_range=df['Month'].tolist(), title='Average Delay by Month',
+           height=400, toolbar_location='above')
+p.vbar(x='Month', top='AvgDelay', source=df, width=0.8)
+p.add_tools(HoverTool(tooltips=[('Month', '@Month'), ('Delay', '@AvgDelay')]))
+st.bokeh_chart(p, use_container_width=True)
 
 # Line chart
-fig = px.line(df, x='Date', y='Delay', title='Delay Trend Over Time')
-st.plotly_chart(fig, use_container_width=True)
+p = figure(title='Delay Trend Over Time', x_axis_type='datetime', height=400)
+p.line(df['Date'], df['Delay'], line_width=2, color='navy')
+p.add_tools(HoverTool(tooltips=[('Date', '@x{%F}'), ('Delay', '@y')],
+                      formatters={'@x': 'datetime'}))
+st.bokeh_chart(p, use_container_width=True)
 
-# Pie chart
-fig = px.pie(df, names='Carrier', values='FlightCount', title='Flights by Carrier')
-st.plotly_chart(fig, use_container_width=True)
+# Pie chart (using wedge glyphs)
+from bokeh.transform import cumsum
+from math import pi
+
+df['angle'] = df['FlightCount'] / df['FlightCount'].sum() * 2 * pi
+df['color'] = ['#%06x' % hash(x) % 0xFFFFFF for x in df['Carrier']]
+
+p = figure(title='Flights by Carrier', toolbar_location=None,
+           tools='hover', tooltips='@Carrier: @FlightCount', height=400)
+p.wedge(x=0, y=1, radius=0.4, start_angle=cumsum('angle', include_zero=True),
+        end_angle=cumsum('angle'), line_color='white', fill_color='color',
+        legend_field='Carrier', source=df)
+st.bokeh_chart(p, use_container_width=True)
 ```
 
 ### Chart Type Selection Logic
@@ -398,12 +428,12 @@ class QueryRequest(BaseModel):
 
 | Component | Technology | Rationale |
 |-----------|-----------|-----------|
-| **SQL Agent** | LangChain + OpenAI GPT-4 | Mature, well-documented, strong SQL generation |
-| **Visualization** | Plotly | Interactive, beautiful, Streamlit native support |
+| **SQL Agent** | LangChain + Google Gemini | Strong SQL generation, GCP integration |
+| **Visualization** | Bokeh | Interactive, Python-native, excellent Streamlit support |
 | **Backend Framework** | FastAPI | Async, auto-docs, type safety with Pydantic |
 | **Frontend** | Streamlit | Rapid development, built-in components, Python-only |
 | **Database** | SQLite | Sufficient for MVP, simple setup, no server needed |
-| **LLM Provider** | OpenAI (GPT-4) | Best SQL generation quality, function calling |
+| **LLM Provider** | Google Gemini (2.0-flash-exp) | Fast, cost-effective, good SQL generation |
 | **Chart Selection** | Rule-based + data profiling | Deterministic, fast, no extra LLM calls |
 | **Context** | Stateless API | Simpler for MVP, can enhance later |
 | **Security** | Multi-layer validation | Input sanitization + SQL validation + output checks |
@@ -417,29 +447,28 @@ class QueryRequest(BaseModel):
 fastapi==0.109.0
 uvicorn[standard]==0.27.0
 langchain==0.1.0
-langchain-openai==0.0.5
+langchain-google-genai==1.0.0
 langchain-community==0.0.13
 sqlalchemy==2.0.25
-openai==1.10.0
+google-generativeai==0.3.0
+google-auth==2.25.0
 pydantic==2.5.3
 python-dotenv==1.0.0
 pandas==2.2.0
-plotly==5.18.0
+bokeh==3.3.0
 ```
 
 ### Frontend
 ```txt
 streamlit==1.31.0
 requests==2.31.0
-plotly==5.18.0
+bokeh==3.3.0
 pandas==2.2.0
 ```
 
 ### Development
 ```txt
-pytest==8.0.0
-pytest-asyncio==0.23.3
-pytest-cov==4.1.0
+# Testing disabled for MVP
 black==24.1.1
 pylint==3.0.3
 flake8==7.0.0

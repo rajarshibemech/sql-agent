@@ -430,9 +430,9 @@ Houston airport flight data for 2011.
 ```bash
 # Backend (.env)
 DATABASE_PATH=/data/flight.db
-OPENAI_API_KEY=sk-xxx
-LLM_MODEL=gpt-4
-LLM_TEMPERATURE=0
+GCP_SERVICE_ACCOUNT_PATH=../credentials/service-account-shared.json
+LLM_MODEL=gemini-2.0-flash-exp
+LLM_TEMPERATURE=0.0
 MAX_QUERY_RESULTS=1000
 QUERY_TIMEOUT_SECONDS=30
 LOG_LEVEL=INFO

@@ -6,7 +6,7 @@
 ## Prerequisites
 
 - Python 3.10 or higher
-- OpenAI API key (or compatible LLM API)
+- GCP service account JSON file (service-account-shared.json)
 - Git
 - Terminal/Command Line access
 
@@ -32,9 +32,9 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 
 # Install dependencies
 pip install --upgrade pip
-pip install fastapi uvicorn langchain langchain-openai langchain-community \
-    sqlalchemy openai pydantic python-dotenv pandas plotly pytest pytest-asyncio \
-    pytest-cov black pylint flake8 mypy bandit
+pip install fastapi uvicorn langchain langchain-google-genai langchain-community \
+    sqlalchemy google-generativeai google-auth pydantic python-dotenv pandas bokeh \
+    black pylint flake8 mypy bandit
 ```
 
 ### 3. Configure Environment
@@ -43,16 +43,16 @@ pip install fastapi uvicorn langchain langchain-openai langchain-community \
 # Create .env file in backend/
 cat > .env << 'EOF'
 DATABASE_PATH=../data/flight.db
-OPENAI_API_KEY=your-openai-api-key-here
-LLM_MODEL=gpt-4
-LLM_TEMPERATURE=0
+GCP_SERVICE_ACCOUNT_PATH=../credentials/service-account-shared.json
+LLM_MODEL=gemini-2.0-flash-exp
+LLM_TEMPERATURE=0.0
 MAX_QUERY_RESULTS=1000
 QUERY_TIMEOUT_SECONDS=30
 LOG_LEVEL=INFO
 CORS_ORIGINS=["http://localhost:8501"]
 EOF
 
-# ⚠️ IMPORTANT: Replace 'your-openai-api-key-here' with your actual API key
+# ⚠️ IMPORTANT: Ensure service-account-shared.json exists in ../credentials/
 ```
 
 ### 4. Set Up Frontend
@@ -70,7 +70,7 @@ python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 
 # Install dependencies
-pip install streamlit requests plotly pandas
+pip install streamlit requests bokeh pandas
 ```
 
 ### 5. Configure Streamlit

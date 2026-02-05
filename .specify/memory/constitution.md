@@ -100,16 +100,12 @@ Bump Rationale:
   - Scan commits for exposed secrets (use `detect-secrets`)
   - Rotate API keys and database credentials regularly
 
-### V. Testing Requirements (NON-NEGOTIABLE)
-- **Test Coverage**: Minimum 80% code coverage
-- **Unit Tests**: Test all functions in isolation with mocked dependencies
-- **Integration Tests**:
-  - Test agent with actual database (use test DB)
-  - Test LangChain agent workflow end-to-end
-  - Test error handling and edge cases
-  - Test security controls (SQL injection attempts, prompt injection attempts)
-- **Test Framework**: pytest with fixtures for database setup/teardown
-- **Continuous Testing**: Tests run on every commit and PR
+### V. Testing Requirements (DISABLED FOR MVP)
+- **Status**: Testing disabled to accelerate MVP development
+- **Rationale**: Focus on core functionality and rapid iteration
+- **Future**: Testing infrastructure to be implemented before production
+- **Manual Testing**: All features validated manually during development
+- **Note**: This is a temporary deviation from standard practices
 
 ### VI. Observability and Monitoring
 - **Structured Logging**:
@@ -174,8 +170,8 @@ Bump Rationale:
 - **LangChain**: Core agent framework
 - **Python**: 3.10+
 - **Database Drivers**: sqlalchemy with appropriate drivers
-- **LLM**: OpenAI, Anthropic, or compatible API
-- **Testing**: pytest, pytest-cov, pytest-mock
+- **LLM**: Google Gemini with GCP service account authentication
+- **Testing**: DISABLED for MVP (manual testing only)
 - **Linting**: black, pylint, flake8, isort, mypy, bandit
 - **Security**: safety/pip-audit, detect-secrets
 

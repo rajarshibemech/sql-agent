@@ -1,9 +1,13 @@
 """Streamlit chat interface for SQL Query Chatbot."""
 
 import sys
+import logging
 from pathlib import Path
 from datetime import datetime
 import streamlit as st
+
+# Configure logging
+logger = logging.getLogger(__name__)
 
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
@@ -39,6 +43,9 @@ if "messages" not in st.session_state:
 if "api_client" not in st.session_state:
     st.session_state.api_client = APIClient()
 
+if "triggered_query" not in st.session_state:
+    st.session_state.triggered_query = None
+
 # Title and description
 st.title("✈️ Flight Data Chatbot")
 st.caption("Ask questions about Houston airport flight data in natural language")
@@ -68,15 +75,8 @@ with st.sidebar:
         st.subheader(category_data["category"])
         for query in category_data["queries"]:
             if st.button(query, key=f"example_{query}", use_container_width=True):
-                # Add to messages and trigger rerun
-                st.session_state.messages.append(
-                    {
-                        "role": "user",
-                        "content": query,
-                        "timestamp": datetime.now(),
-                    }
-                )
-                st.rerun()
+                # Set flag to process this query (no st.rerun() - let Streamlit handle it)
+                st.session_state.triggered_query = query
 
     st.divider()
     st.caption("💡 **Tip**: You can ask about delays, routes, airlines, and time patterns.")
@@ -95,8 +95,21 @@ for message in st.session_state.messages:
             with st.expander("🔍 View SQL Query"):
                 st.code(message["sql_query"], language="sql")
 
-# Chat input
-if prompt := st.chat_input("Ask a question about flight data..."):
+# Chat input - always show it
+user_input = st.chat_input("Ask a question about flight data...")
+
+# Determine which prompt to use
+prompt = None
+if st.session_state.triggered_query:
+    # Use triggered query from example button
+    prompt = st.session_state.triggered_query
+    st.session_state.triggered_query = None  # Reset flag
+elif user_input:
+    # Use user input from chat box
+    prompt = user_input
+
+# Process the prompt if available
+if prompt:
     # Add user message to chat
     st.session_state.messages.append(
         {
@@ -119,9 +132,13 @@ if prompt := st.chat_input("Ask a question about flight data..."):
                 # Display answer
                 st.write(response["answer"])
 
-                # Render visualization if available
+                # Build visualization from backend data if provided
+                visualization = None
                 if response.get("visualization"):
-                    render_chart(response["visualization"])
+                    # Already in VisualizationData format from backend
+                    visualization = response["visualization"]
+                    render_chart(visualization)
+                    logger.debug(f"Rendered visualization: {visualization.get('type')}")
 
                 # Show SQL query in expander
                 if response.get("sql_query"):
@@ -137,7 +154,7 @@ if prompt := st.chat_input("Ask a question about flight data..."):
                     {
                         "role": "assistant",
                         "content": response["answer"],
-                        "visualization": response.get("visualization"),
+                        "visualization": visualization,
                         "sql_query": response.get("sql_query"),
                         "timestamp": datetime.now(),
                     }
