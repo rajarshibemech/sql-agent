@@ -268,8 +268,6 @@ sequenceDiagram
 
 ## 7. Security and Compliance Layers
 
-![Security Controls](../images/img5.png)
-
 Security cannot be an afterthought for autonomous SQL agents. The project implements defense in depth:
 
 - **SQL Validation** rejects statements missing LIMIT clauses, containing keywords like DELETE/UPDATE, or referencing unknown tables.
@@ -285,55 +283,29 @@ Security cannot be an afterthought for autonomous SQL agents. The project implem
 	- Surface guardrail breaches (prompt injection, invalid SQL) with clear, non-technical error messages to guide users.
 	- Log anonymized request metadata for incident response while complying with privacy obligations.
 
+	```mermaid
+	flowchart TB
+		UserQuery[User Query] --> Sanitize[Input Sanitizer]
+		Sanitize --> PromptGuard[Prompt-Injection Filter]
+		PromptGuard --> SmallTalk[Small-Talk Detector]
+		SmallTalk -->|Analytics| SQLAgent[LangChain SQL Agent]
+		SmallTalk -->|Small talk| Reply[Predefined Response]
+		SQLAgent --> SQLValidate[SQL Validator]
+		SQLValidate -->|Approved| ReadOnlyDB[(Read-Only Flight DB)]
+		SQLValidate -->|Rejected| ErrorHandler[User-Friendly Error]
+		ReadOnlyDB --> Results[Result Set]
+		Results --> VizGuard[Visualization Guard]
+		VizGuard --> ResponseBuilder[Response Formatter]
+		ResponseBuilder --> Logger[Structured Logger]
+		Logger --> AuditTrail[Audit & Monitoring]
+		ResponseBuilder --> UserReply[Final Answer]
+		SQLValidate -.-> Limits[Row & Time Limits]
+		Sanitize -.-> Throttle[Abuse Throttling]
+	```
+
 Together, these measures let the chatbot operate safely even when exposed to untrusted users.
 
-## 8. Visualization Intelligence
-
-![Visualization Types](../images/img6.png)
-
-End users expect more than raw numbers. `VisualizationService` turns SQL results into ready-to-plot payloads by:
-
-1. Detecting when result sets contain numeric metrics grouped by categories or time.
-2. Selecting a chart type (bar, line, scatter) that fits the data semantics.
-3. Packaging Vega-lite-style configuration plus the filtered data for Streamlit.
-
-If the agent returns a single scalar or sparse table, the service gracefully skips chart generation.
-
-## 9. Streamlit Frontend Experience
-
-The Streamlit application (in `frontend/src/app.py`) manages chat history, session state, and layout. For each request it:
-
-- Displays previous turns with Markdown formatting.
-- Hits the backend API and extracts the answer, SQL statement, and visualization config.
-- Renders charts using the returned metadata, keeping the rendering logic thin.
-- Surfaces validation errors or off-topic responses to educate the user.
-
-Because all business logic lives in the backend, the UI remains a lightweight client that you can embed into other portals.
-
-## 10. Testing, Tooling, and Operational Tips
-
-Quality gates are non-negotiable:
-
-- **Testing Suite** — Unit, integration, and security cases live under `backend/tests`. Run `pytest -v --cov=src` to confirm the 80% coverage target.
-- **Static Analysis** — `black`, `pylint`, `flake8`, `mypy`, and `bandit` ensure style, typing, and vulnerability hygiene. Pre-commit hooks wire them together.
-- **Monitoring** — Tail `logs/backend.log` during local development; in production, ship the same events to your centralized logging stack.
-
-## 11. Deployment Considerations
-
-When promoting to staging or production:
-
-- Rotate `GOOGLE_API_KEY` or the service-account credential regularly.
-- Reuse the environment-driven configuration to point at managed databases rather than the sample SQLite file.
-- Lock down outbound network access so only Gemini and your database endpoints are reachable.
-- Instrument additional metrics (latency, token usage) to watch LLM performance.
-
-## 12. Where to Go Next
-
-- Swap the temporary `InMemoryVectorStore` used in notebooks for a persistent vector database.
-- Extend `VisualizationService` with anomaly detection or predictive insights.
-- Add role-based access control around `/api/query` if you expose the service outside your team.
-
-## 13. Reproducing the Build with Speckit
+## 8. Reproducing the Build with Speckit
 
 1. **Study the spec pack** — Review [specs/001-sqlagent/spec.md](specs/001-sqlagent/spec.md), [specs/001-sqlagent/plan.md](specs/001-sqlagent/plan.md), [specs/001-sqlagent/tasks.md](specs/001-sqlagent/tasks.md), and [specs/001-sqlagent/data-model.md](specs/001-sqlagent/data-model.md) to understand scope, milestones, and entity contracts.
 2. **Bootstrap Speckit context** — From the repository root, run `speckit plan setup specs/001-sqlagent` to load the plan, tasks, and constitution into Speckit’s context memory.
@@ -355,8 +327,18 @@ When promoting to staging or production:
 	- Implementing bespoke regex-based small-talk detection and security validation not covered by auto-scaffolding.
 	- Designing dynamic visualization heuristics in `VisualizationService` where domain expertise dictates chart choices.
 	- Writing this narrative article, diagrams, and README updates to communicate architecture beyond raw specs.
+- **Need a refresher?** See [SPECKIT_GUIDE.md](SPECKIT_GUIDE.md) for the full command reference, troubleshooting tips, and best practices when working with spec-driven workflows.
 
 Speckit accelerates the structured parts of delivery—files, boilerplate, task tracking—while developers iterate on domain logic, cross-cutting concerns, and documentation that require judgment.
+
+## 9. Extension Ideas
+
+- **Hybrid Retrieval**: Introduce a vector store that captures recent flight bulletins and combine it with live SQL to answer trend + anomaly questions.
+- **Policy-Aware Responses**: Layer in organization-specific compliance rules so answers include mandatory disclaimers or escalation paths.
+- **Streaming Frontend**: Upgrade the Streamlit client to display streaming tokens and intermediate tool calls for better operator transparency.
+- **Observability Hooks**: Emit structured telemetry (OpenTelemetry traces, token metrics) to cloud monitoring stacks for production readiness.
+- **Multi-Tenant Guardrails**: Add per-tenant quotas, namespace separation, and JWT-based auth if exposing the service outside the lab.
+- **Scenario Testing**: Automate prompt regression suites that replay tricky user queries to protect against future LLM or schema changes.
 
 ---
 
