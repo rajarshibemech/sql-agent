@@ -1,15 +1,14 @@
-# SQL Query Chatbot - Natural Language Database Interface
+# SQL Query Chatbot – Natural Language Database Interface
 
-A natural language interface for querying flight data using LangChain, FastAPI, and Streamlit.
+An end-to-end LangChain application that turns natural language questions into safe SQL against the hflights dataset, powered by FastAPI, Streamlit, and Google Gemini (with Vertex AI fallbacks).
 
-## Features
+## Highlights
 
-- **Natural Language Queries**: Ask questions about flight data in plain English
-- **Automatic Visualization**: Charts and graphs generated based on query results
-- **Security-First**: SQL injection and prompt injection protection
-- **Real-time Chat Interface**: Interactive Streamlit UI with conversation history
-- **FastAPI Backend**: RESTful API with automatic documentation
-- **LangChain Integration**: Powered by LangChain SQL agent with OpenAI
+- **Gemini-Driven SQL Agent**: Uses `langchain-google-genai` when a `GOOGLE_API_KEY` is present, or Vertex AI with service-account auth for VPC-SC compliant deployments.
+- **Conversation-Aware UX**: Detects greetings and small-talk, returning helpful onboarding responses before analytics begin.
+- **Automatic Visualizations**: Derives chart intent from query results and returns plotting metadata for the Streamlit client.
+- **Defense in Depth**: SQL and prompt injection guards, strict SELECT/LIMIT enforcement, structured logging, and configurable rate/time limits.
+- **Full-Stack Ready**: FastAPI backend with typed routes, Streamlit chat frontend, shared config, and reproducible setup scripts.
 
 ## Architecture
 
@@ -35,8 +34,9 @@ A natural language interface for querying flight data using LangChain, FastAPI, 
 ## Prerequisites
 
 - Python 3.10+
-- OpenAI API key
-- SQLite database with flight data
+- Google Cloud project with Generative AI access (Gemini 2.x) and a service account JSON
+- Optional: Google API key (if you prefer direct Gemini API usage instead of Vertex AI)
+- SQLite database seeded with the hflights data (included under `data/`)
 
 ## Quick Start
 
@@ -55,7 +55,11 @@ pip install -r requirements-dev.txt
 
 # Configure environment
 cp .env.example .env
-# Edit .env and add your OPENAI_API_KEY
+# Update .env with:
+# - DATABASE_PATH (optional)
+# - GOOGLE_API_KEY (or leave empty to use service account)
+# - GCP_SERVICE_ACCOUNT_PATH (defaults to ../credentials/service-account-shared.json)
+# - LLM_MODEL (defaults to gemini-2.5-flash-lite)
 
 # Run backend
 uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
@@ -137,7 +141,7 @@ pre-commit install
 pre-commit run --all-files
 ```
 
-## Testing
+## Testing & Monitoring
 
 ### Run All Tests
 ```bash
@@ -164,6 +168,16 @@ pytest tests/security/ -v
 ```bash
 pytest tests/ --cov=src --cov-report=html
 open htmlcov/index.html
+```
+
+### Run the agent smoke test
+```bash
+pytest -k test_sql_agent_smoke -v
+```
+
+### Inspect logs
+```bash
+tail -f logs/backend.log
 ```
 
 ## Security Features
@@ -227,8 +241,12 @@ Get example queries
 ### Backend Environment Variables (.env)
 ```bash
 DATABASE_PATH=../data/flight.db
-OPENAI_API_KEY=your-api-key
-LLM_MODEL=gpt-4
+GOOGLE_API_KEY= # Optional direct Gemini API key
+GCP_SERVICE_ACCOUNT_PATH=../credentials/service-account-shared.json
+GCP_PROJECT_OVERRIDE=prj-shared-connectivity-rg-001
+GCP_API_ENDPOINT=aiplatform-genai1.p.googleapis.com
+GCP_REGION=global
+LLM_MODEL=gemini-2.5-flash-lite
 LLM_TEMPERATURE=0.0
 MAX_QUERY_RESULTS=1000
 QUERY_TIMEOUT_SECONDS=30
@@ -246,7 +264,7 @@ BACKEND_API_URL=http://localhost:8000
 ### Backend won't start
 - Verify Python 3.10+ is installed
 - Check that all dependencies are installed
-- Ensure `.env` file has OPENAI_API_KEY set
+- Ensure `.env` file points to a valid Google API key or service account path
 - Verify database file exists at specified path
 
 ### Frontend won't connect
