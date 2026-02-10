@@ -1,9 +1,12 @@
 # SQL Query Chatbot – Natural Language Database Interface
 
+*Built with Speckit*
+
 An end-to-end LangChain application that turns natural language questions into safe SQL against the hflights dataset, powered by FastAPI, Streamlit, and Google Gemini (with Vertex AI fallbacks).
 
 ## Highlights
 
+- **Speckit-Powered Project**: Developed using Speckit framework for modern, scalable data science applications
 - **Gemini-Driven SQL Agent**: Uses `langchain-google-genai` when a `GOOGLE_API_KEY` is present, or Vertex AI with service-account auth for VPC-SC compliant deployments.
 - **Conversation-Aware UX**: Detects greetings and small-talk, returning helpful onboarding responses before analytics begin.
 - **Automatic Visualizations**: Derives chart intent from query results and returns plotting metadata for the Streamlit client.
